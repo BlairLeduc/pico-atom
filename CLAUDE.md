@@ -263,13 +263,15 @@ settings file's `timezone` (a POSIX TZ string, `tz.c`; UTC by default), and
 without one 2026-01-01 00:00. The chip is read **once, at boot, before
 `portb_set`**, because port B has its pins by default in the build that ships;
 the development build has UART1 there and never reads it. The emulator never
-sets either clock. Reading the chip has not been checked on a board. Verified on a Plus 2 on 2026-10-27: settings saved, *Exit to shell*,
-and the file's time correct in the shell.
+sets either clock. Verified on a Plus 2 on 2026-10-27: settings saved, *Exit to shell*,
+and the file's time correct in the shell; and on 2026-12-19 the same from a
+DS3231, powered on without the shell, with `timezone` set and port B off.
 
 **The `.uf2` describes itself** (`info.c`, design.md §14): name, version,
 description and build date as binary info, for `picotool info` and the shell's
 `uf2info`. The version and date come from `cmake/version.cmake` at build time.
-Keep the description in `CMakeLists.txt` to 30 characters.
+Keep the description in `CMakeLists.txt` to 30 characters. Verified with
+`UF2INFO` on a Plus 2 on 2026-12-19.
 
 ## The two documents
 

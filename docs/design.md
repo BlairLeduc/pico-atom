@@ -1693,8 +1693,10 @@ other pins, or none, on the *VIA port B* page.
 With neither, the stamp is 2026-01-01 00:00, the date `FF_FS_NORTC` gave before
 2026-10-27. `test_ds3231` checks the decoding against `gmtime` across
 2000–2199, and that what is not a time is refused. `test_tz` checks the zones
-against the system's `localtime` over 2000–2037. Reading a chip has not been
-checked on a board.
+against the system's `localtime` over 2000–2037. On a Plus 2
+with a DS3231 on 2026-12-19, in the release build with `via_port_b = off` and
+`timezone = EST5EDT,M3.2.0,M11.1.0`, powered on without the shell: settings
+saved from the menu were dated with the right local time.
 
 ### 11.2 Tape, phase 1: OS-level trapping
 
@@ -2903,7 +2905,8 @@ name, the version, a one-line description and the build date as the SDK's
 binary info (`info.c`), which `picotool info` and the PicoCalc shell's `uf2info`
 show. The version and the date are taken at build time by `version.cmake`,
 since the SDK's own date goes stale in an incremental build. Both builds were
-read back with `picotool`; the shell's `uf2info` has not been tried on them.
+read back with `picotool`, and the release build with the shell's `UF2INFO` on a
+Plus 2 on 2026-12-19.
 
 `src/core/` uses no dynamic allocation. All state is in `atom_t` and in
 statically sized buffers from `config.h`, which makes the SRAM budget in §5 a
