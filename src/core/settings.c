@@ -150,13 +150,13 @@ static settings_status_t keys(settings_t *s, const char *v) {
 enum {
     K_SCREEN, K_BORDER, K_BACKGROUND, K_STATUS, K_BACKLIGHT, K_VOLUME, K_KEYS, K_TAPE,
     K_TURBO, K_DRIVE0, K_DRIVE1, K_UPPER_RAM, K_DOS, K_CLOCK, K_UTILITY, K_PERF, K_HOST_CLOCK,
-    K_PORT_B, K_PORT_B_PINS, K_COUNT
+    K_PORT_B, K_PORT_B_PINS, K_TIMEZONE, K_COUNT
 };
 
 static const char *const k_names[K_COUNT] = {
     "screen", "border", "background", "status", "backlight", "volume", "keys", "tape",
     "turbo", "drive0", "drive1", "upper_ram", "dos", "clock", "utility", "perf", "host_clock",
-    "via_port_b", "via_port_b_pins",
+    "via_port_b", "via_port_b_pins", "timezone",
 };
 
 static settings_status_t apply(settings_t *s, unsigned k, const char *v) {
@@ -181,6 +181,7 @@ static settings_status_t apply(settings_t *s, unsigned k, const char *v) {
     case K_HOST_CLOCK: return host_clock(s, v);
     case K_PORT_B:    return on_off(v, &s->port_b);
     case K_PORT_B_PINS: return pb_pins(s, v);
+    case K_TIMEZONE:  return tz_parse(v, &s->timezone) ? SET_OK : SET_BAD_VALUE;
     }
     return SET_UNKNOWN;
 }
@@ -274,7 +275,7 @@ const char *settings_status_str(settings_status_t st) {
 /* ---- saving the menu's settings (§11.6) ----------------------------------- */
 
 static bool saved_key(unsigned k) {
-    return k != K_TURBO;
+    return k != K_TURBO && k != K_TIMEZONE;
 }
 
 /* A bare name is in `dir`; FAT's names are the same in either case. */

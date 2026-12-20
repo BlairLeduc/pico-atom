@@ -1660,17 +1660,43 @@ silence — because write latency can exceed both the field and the audio
 deadline.
 
 A file is stamped with the **PicoCalc shell's time** (`get_fattime()` in
-`diskio.c`, `fattime.c`). The shell keeps UTC in the RP2350's always-on timer,
+`rtc.c`, `fattime.c`). The shell keeps UTC in the RP2350's always-on timer,
 which survives its reboot into this program, and its local offset in POWMAN's
 scratch registers; `picocalc_shell_time()` reads both. The stamp is local time
 at the offset the shell had when it started the program, so a change of
-daylight-saving time during a session is not seen. With no clock set, as after
-a power-on that started the emulator without the shell or a copy in BOOTSEL,
-the stamp is 2026-01-01 00:00, the date `FF_FS_NORTC` gave before
-2026-10-27. The emulator only reads the clock and never sets it. Checked on
+daylight-saving time during a session is not seen. The emulator only reads the
+clock and never sets it. Checked on
 the host (`test_fattime`, against the system's `gmtime`), and on a Plus 2 on
 2026-10-27: settings saved from the menu after a start from the shell, and
 back in the shell the file's time was correct.
+
+With the shell's clock not set, as after a power-on that started the emulator
+without the shell, the time comes from a **DS3231** if one is fitted on `i2c0`
+at GP4 and GP5 (hardware notes §1.1), since 2026-12-19. The chip holds UTC, as
+the shell writes it, and the shell's offset is not known then, so the settings
+file's `timezone` (§11.7) gives the zone, UTC by default. It is a POSIX TZ
+string, as the shell's `TZ` is, so daylight-saving time follows the date
+(`tz.c`). It does not touch the shell's time, which has its own offset. A chip
+whose OSF bit says it lost the time is not believed. Its pins are shared, which
+shapes the rest:
+
+- The development build has UART1 there and never looks for the chip.
+- In the build that ships, VIA port B has both pins by default (§7.4). So the
+  chip is read once, on core 1 before port B is set up, and the microsecond
+  timer runs on from there. If either pin is held low, the bus is not idle or
+  is not a bus, and nothing is driven.
+
+Port B is not kept off a chip that answered: a guest program that makes PB2 or
+PB3 an output then drives the chip's bus. With a DS3231 fitted, give those bits
+other pins, or none, on the *VIA port B* page.
+
+With neither, the stamp is 2026-01-01 00:00, the date `FF_FS_NORTC` gave before
+2026-10-27. `test_ds3231` checks the decoding against `gmtime` across
+2000–2199, and that what is not a time is refused. `test_tz` checks the zones
+against the system's `localtime` over 2000–2037. On a Plus 2
+with a DS3231 on 2026-12-19, in the release build with `via_port_b = off` and
+`timezone = EST5EDT,M3.2.0,M11.1.0`, powered on without the shell: settings
+saved from the menu were dated with the right local time.
 
 ### 11.2 Tape, phase 1: OS-level trapping
 
@@ -2120,7 +2146,7 @@ mounted (§13), so no new handoff is needed.
 are left as the user wrote them. M12 added `perf`, and the Machine page's
 `upper_ram`, `dos`, `clock` and `utility` (§13.1). The machine's keys are
 saved as it is running, not as the page has them staged. `turbo` stays the
-file's alone. A utility ROM is compared by name without regard to case, as
+file's alone, and so does `timezone`. A utility ROM is compared by name without regard to case, as
 FAT does. The tape is saved by name, not position: at
 the next boot it goes in stopped, at its start, as §11.7 says. A tape or
 disc in `/atom/tapes/` or `/atom/discs/` is written as a bare name, anything
@@ -2210,6 +2236,7 @@ still hold a `#`:
 | `host_clock` | `150`, `300`: the Pico's `clk_sys` in MHz, read at power-on before anything else (§3.2) | `150` |
 | `via_port_b` | `on`, `off`: VIA port B on the GPIOs (§7.4) | `on` in the build that ships, `off` in the development build |
 | `via_port_b_pins` | eight pins, PB0 first, each `gpN` or `nc`, no pin twice (§7.4) | `gp2 gp3 gp4 gp5 gp21 gp28 nc nc` |
+| `timezone` | a POSIX TZ string, such as `EST5EDT` or `GMT0BST,M3.5.0/1,M10.5.0`: the zone a DS3231's time is stamped on files in (§11.1) | UTC |
 
 A bare file name is looked for in `/atom/tapes/` or `/atom/discs/`, and a path
 from the root is taken as it stands. The VIA, the tape trap and the deck's cues
@@ -2796,6 +2823,8 @@ pico-atom/
 │   │   ├── snapshot.c/.h       # §11.5's format
 │   │   ├── settings.c/.h       # every default, /atom/pico-atom.cfg, and its rewrite (§11.6, §11.7)
 │   │   ├── status.c/.h         # the status line's bytes and text (§8.2)
+│   │   ├── fattime.c/.h  calendar.c/.h   # a file's stamp, and the calendar under it (§11.1)
+│   │   ├── ds3231.c/.h  tz.c/.h   # a clock chip's registers; the timezone setting (§11.1)
 │   │   ├── sha1.c/.h           # ROM identity
 │   │   └── romset.c/.h         # the ROM slots of §11.1
 │   └── port/                   # PicoCalc + SDK
@@ -2813,6 +2842,8 @@ pico-atom/
 │       ├── tapeio.c/.h         # tape calls, the tape list, the deck's buffer, recordings (§11.2, §11.3)
 │       ├── discio.c/.h         # sector requests off /atom/discs/ (§11.4)
 │       ├── snapio.c/.h         # snapshot slots (§11.5)
+│       ├── rtc.c/.h            # the files' time: the shell's, or a DS3231's (§11.1)
+│       ├── info.c              # the .uf2's version and build date, as binary info
 │       ├── settingsio.c/.h     # /atom/pico-atom.cfg at boot, and Save settings (§11.6, §11.7)
 │       ├── keymapio.c/.h       # the card's layouts (§10.5)
 │       └── menu.c/.h  textpage.c/.h   # the Alt+M menu (§13)
@@ -2830,6 +2861,7 @@ pico-atom/
 │   │   ├── vdg_scenes.c/.h     # the VRAM behind them, shared with vdg-ppm
 │   │   ├── test_field.c        # §12.1: FS seen low and escaped; a redraw after FS finishes by the field's end
 │   │   ├── test_present.c      # §8.4 dirty bands by execution; §4.2 snapshot pool
+│   │   ├── test_ds3231.c  test_fattime.c  test_tz.c   # §11.1: the files' stamps
 │   │   ├── test_audio.c        # §9.3, every sample against an independent model
 │   │   ├── test_keymap.c  test_settings.c  test_status.c
 │   │   ├── test_tape.c  test_uef.c  test_cassette.c
@@ -2867,6 +2899,14 @@ is the build that ships. It has no UART: nothing is logged or read there, and
 GP4 and GP5 are free for VIA port B, which is on by default (§7.4). A build
 switch sets that default, `PICO_ATOM_PORT_B_DEFAULT`, so `settings_default()`
 and the settings file's rewrite (§11.6) agree on it.
+
+**What the image says of itself**, since 2026-12-19: the `.uf2` carries the
+name, the version, a one-line description and the build date as the SDK's
+binary info (`info.c`), which `picotool info` and the PicoCalc shell's `uf2info`
+show. The version and the date are taken at build time by `version.cmake`,
+since the SDK's own date goes stale in an incremental build. Both builds were
+read back with `picotool`, and the release build with the shell's `UF2INFO` on a
+Plus 2 on 2026-12-19.
 
 `src/core/` uses no dynamic allocation. All state is in `atom_t` and in
 statically sized buffers from `config.h`, which makes the SRAM budget in §5 a

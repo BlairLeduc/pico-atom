@@ -1,7 +1,7 @@
 /* fattime.h — a file's timestamp, as FatFs packs it (design.md §11.1).
  *
- * The PicoCalc shell keeps the time in the RP2350's always-on timer; the
- * port reads it and hands the local time here. Kept in the core, without
+ * The port finds the time, the PicoCalc shell's or a DS3231's (rtc.h),
+ * and hands the local time here. Kept in the core, without
  * the SDK, so the calendar is checked on the host.
  */
 #ifndef PICO_ATOM_FATTIME_H
@@ -15,7 +15,7 @@
     ((uint32_t)((y) - 1980) << 25 | (uint32_t)(mo) << 21 | (uint32_t)(d) << 16 | \
      (uint32_t)(h) << 11 | (uint32_t)(mi) << 5 | (uint32_t)(s) / 2u)
 
-/* The stamp when the shell has not set the clock: the date FatFs used
+/* The stamp when the board has no time: the date FatFs used
  * with FF_FS_NORTC, midnight on 2026-01-01. */
 #define FATTIME_UNSET FATTIME_PACK(2026, 1, 1, 0, 0, 0)
 

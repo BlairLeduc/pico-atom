@@ -39,6 +39,7 @@
 #include "pico_atom_version.h"
 #include "portb.h"
 #include "roms.h"
+#include "rtc.h"
 #include "settingsio.h"
 #include "snappool.h"
 #include "southbridge.h"
@@ -581,9 +582,11 @@ static void core1_main(void) {
      *    loads (design.md §11.7). Core 0 is waiting, so the machine is
      *    core 1's to configure. */
     settings_t *boot = &g_file;
+    rtc_init();   /* before the card is written, or port B has the chip's pins */
     int mount_error = storage_mount();
     if (mount_error == 0) settingsio_load(boot);
     else settings_default(boot);
+    rtc_set_zone(&boot->timezone);
     g_settings.mono      = boot->mono;
     g_settings.border    = boot->border;
     g_settings.dark_bg   = boot->dark_bg;

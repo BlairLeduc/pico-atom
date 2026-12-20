@@ -18,6 +18,7 @@
 
 #include "atom.h"
 #include "config.h"
+#include "tz.h"
 
 #define SETTINGS_DRIVES 2u
 
@@ -82,6 +83,10 @@ typedef struct {
     bool     port_b;
     uint8_t  pb_gpio[SETTINGS_PB_BITS];
 
+    /* The zone a DS3231's time is stamped on files in (§11.1), UTC by
+     * default. The shell's clock brings its own offset. */
+    tz_t     timezone;
+
     /* A layout's name, uppercase; "" is the standard map (§10.5). */
     char     keys[ATOM_KEYMAP_NAME_LEN + 1];
 
@@ -115,7 +120,8 @@ const char *settings_status_str(settings_status_t st);
 /* The menu's settings written into the file's text (§11.6): screen,
  * border, background, status, perf, backlight, volume, keys, tape,
  * drive0 and drive1, via_port_b and via_port_b_pins (§7.4), and the
- * Machine page's upper_ram, dos, clock, utility and host_clock (§13.1). turbo is the file's alone. A backlight of 0 is left
+ * Machine page's upper_ram, dos, clock, utility and host_clock (§13.1). turbo and
+ * timezone are the file's alone. A backlight of 0 is left
  * as the file has it. The text is edited, not regenerated:
  *
  *   - a key the file already gives keeps its line, its place, its
