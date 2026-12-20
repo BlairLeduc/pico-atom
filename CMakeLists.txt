@@ -15,7 +15,9 @@ set(PICO_ATOM_CORE_SOURCES
     src/core/atom.c
     src/core/beeper.c
     src/core/bus.c
+    src/core/calendar.c
     src/core/cassette.c
+    src/core/ds3231.c
     src/core/fattime.c
     src/core/i8255.c
     src/core/i8271.c
@@ -32,6 +34,7 @@ set(PICO_ATOM_CORE_SOURCES
     src/core/snapshot.c
     src/core/status.c
     src/core/tape.c
+    src/core/tz.c
     src/core/uef.c
     src/core/via6522.c
 )
@@ -117,10 +120,12 @@ else()
         src/port/display.c
         src/port/kbd.c
         src/port/keymapio.c
+        src/port/info.c
         src/port/settingsio.c
         src/port/lcd.c
         src/port/log.c
         src/port/roms.c
+        src/port/rtc.c
         src/port/sd.c
         src/port/southbridge.c
         src/port/storage.c
@@ -146,6 +151,12 @@ else()
         VERBATIM)
     add_dependencies(pico-atom pico_atom_version)
     target_include_directories(pico-atom PRIVATE ${PICO_ATOM_GENERATED})
+
+    # What the .uf2 says of itself, to picotool and the PicoCalc shell's
+    # uf2info (info.c, design.md §14). The description is 30 characters at
+    # most, to stay on one row of uf2info's 40.
+    pico_set_program_description(pico-atom "Acorn Atom emulator")
+    target_compile_definitions(pico-atom PRIVATE PICO_NO_BI_PROGRAM_BUILD_DATE=1)
 
     # PICO_ATOM_AUDIO=OFF paces the guest on the microsecond timer instead
     # of the PCM queue (design.md §12.2). PICO_ATOM_UART_KEYS types what

@@ -169,7 +169,7 @@ the perf line over the settings file, for the same reason (M12).
 
 The settings file (design.md §11.7): `/atom/pico-atom.cfg` sets what the
 machine powers up with: screen, border, background, status line, perf line, backlight, volume, keys, tape, turbo,
-drives 0 and 1, upper RAM, AtomDOS, the clock, the utility ROM and the host clock. `settings_default()` is
+drives 0 and 1, upper RAM, AtomDOS, the clock, the utility ROM, the host clock and the time zone. `settings_default()` is
 where every default lives. Core 1 reads the file once, before the ROMs, and
 re-runs `atom_init` with its machine configuration while core 0 waits. A wrong
 line is skipped, and the first problem goes to the menu's status row. The
@@ -257,10 +257,19 @@ checked on the host only.
 **The PicoCalc shell** (`third_party/picocalc-shell/picocalc_shell.h`):
 the menu's *Exit to shell* reboots into it through UF2 Loader's stage3
 (design.md §13), and files on the card are stamped with the time it keeps
-in the always-on timer, at its local offset (`get_fattime()`, §11.1). With
-no clock set the stamp is 2026-01-01 00:00. The emulator never sets the
-clock. Verified on a Plus 2 on 2026-10-27: settings saved, *Exit to shell*,
+in the always-on timer, at its local offset (`get_fattime()` in `rtc.c`,
+§11.1). With no clock set the time is a DS3231's on GP4/GP5, in the
+settings file's `timezone` (a POSIX TZ string, `tz.c`; UTC by default), and
+without one 2026-01-01 00:00. The chip is read **once, at boot, before
+`portb_set`**, because port B has its pins by default in the build that ships;
+the development build has UART1 there and never reads it. The emulator never
+sets either clock. Reading the chip has not been checked on a board. Verified on a Plus 2 on 2026-10-27: settings saved, *Exit to shell*,
 and the file's time correct in the shell.
+
+**The `.uf2` describes itself** (`info.c`, design.md §14): name, version,
+description and build date as binary info, for `picotool info` and the shell's
+`uf2info`. The version and date come from `cmake/version.cmake` at build time.
+Keep the description in `CMakeLists.txt` to 30 characters.
 
 ## The two documents
 
@@ -411,7 +420,12 @@ read them with Python if a `grep` comes back empty.
 | `src/port/southbridge.*` | i2c1 register layer; refuses to read `RST` (`0x08`), which resets the MCU |
 | `src/port/lcd.*` | panel init, windows, fills, polled-DMA ping-pong blit |
 | `src/port/display.*` | the §8.4 presenter; owns the renderer, its LUT, the shadow and line buffers; §8.7's mono palette and border, which it fills only when its colour changes; §8.2's status line, drawn only when its text changes |
-| `src/port/sd.*`, `diskio.c` | spi0 SD driver and FatFs's disk layer; FatFs itself is copied from the SDK at configure time; `get_fattime()`, the PicoCalc shell's time (design.md §11.1) |
+| `src/port/sd.*`, `diskio.c` | spi0 SD driver and FatFs's disk layer; FatFs itself is copied from the SDK at configure time |
+| `src/port/rtc.*` | `get_fattime()`: the PicoCalc shell's time, or a DS3231's read once at boot (design.md §11.1) |
+| `src/port/info.c` | the version and build date in the `.uf2`'s binary info (design.md §14) |
+| `src/core/ds3231.*` | a DS3231's registers decoded to seconds since 1970, or refused |
+| `src/core/tz.*` | the `timezone` setting: POSIX TZ strings, daylight-saving rules included |
+| `src/core/calendar.*` | days to dates and back, for `fattime`, `ds3231` and `tz` |
 | `src/core/fattime.*` | local seconds since 1970 packed as a FAT timestamp, clamped to 1980–2107 |
 | `src/port/roms.*` | loads `/atom/roms/` into the machine, the utility socket from the settings, keeping each slot's SHA-1; `roms_check`, a restart's first pass; the utility ROM list; the no-ROMs page |
 | `src/port/kbd.*` | core 1 drains the southbridge FIFO into an SPSC ring for core 0 |
@@ -439,7 +453,7 @@ read them with Python if a `grep` comes back empty.
 | `tools/soak.sh`, `soak-check.py` | §15.3's soak: flash, type the program, keep typing, capture; then the verdict from the log |
 | `tools/mkfont.py` | character ROM -> `mc6847_font.h`, and `--dump` to proof it |
 | `tools/vdg-ppm.c` | renders the scenes to PPM; `vdg-ppm test/golden` regenerates the goldens |
-| `cmake/version.cmake` | `pico_atom_version.h` from `git describe`, at build time, for the banner and the About page |
+| `cmake/version.cmake` | `pico_atom_version.h` from `git describe` and the day's date, at build time, for the banner, the About page and `info.c` |
 | `tools/build.sh`, `flash.sh` | build the firmware with the newest SDK and toolchain under `~/.pico-sdk/` when `PICO_SDK_PATH` is stale; program it over SWD |
 | `tools/uart-log.sh`, `uart-type.sh` | capture UART1 to a file; type at the guest over it |
 | `tools/perf-run.sh`, `perf-summary.sh` | M7's measurement: one boot per workload, then one line per workload from the heartbeats |

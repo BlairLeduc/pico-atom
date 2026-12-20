@@ -285,6 +285,7 @@ perf      = off        # the emulator's figures along the top; or on
 host_clock = 150       # the PicoCalc's MHz: 150, or 300, an overclock
 via_port_b = on        # the VIA's port B, the user port, on the side pins; or off
 via_port_b_pins = gp2 gp3 gp4 gp5 gp21 gp28 nc nc   # PB0 first; nc for none
+timezone  = UTC0       # for a DS3231 clock chip's time, such as EST5EDT
 ```
 
 A name without a leading `/` is looked for in the tape or disc folder, and a
@@ -296,6 +297,24 @@ as a layout, tape or disc, is skipped the same way. The menu's bottom row then
 names the first problem, for example `CFG LINE 3: NO SUCH SETTING`.
 The file is read only at power-on.
 
+Files the emulator writes are dated by the PicoCalc shell's clock, in local
+time. When you start the emulator without the shell, it uses a DS3231 clock
+chip on GP4 and GP5 if you have added one. That chip holds UTC, so set
+`timezone` to have the dates in local time. It takes the same strings as the
+shell's `TZ`: the zone's name and the hours it is *behind* UTC, then the
+summer-time zone and its rules if it has one. For example:
+
+| | |
+|---|---|
+| US and Canada, Eastern | `EST5EDT` |
+| UK | `GMT0BST,M3.5.0/1,M10.5.0` |
+| Central Europe | `CET-1CEST,M3.5.0,M10.5.0/3` |
+| Sydney | `AEST-10AEDT,M10.1.0,M4.1.0/3` |
+| India | `IST-5:30` |
+
+If you have the chip, also set `via_port_b_pins` so that port B does not use
+`gp4` and `gp5`. With neither clock, files are dated 1 January 2026.
+
 *Save settings* on the menu edits this file rather than replacing it. Each
 line it changes keeps its place and its comment, and only the value after the
 `=` changes. A setting the file does not mention is added at the end, but only
@@ -304,7 +323,7 @@ understand are left as they are. It saves the screen, border, background,
 status line, perf line, backlight, volume, keys, the tape in the deck, the
 discs in the drives, VIA port B and its pins, and the machine as it is running: `upper_ram`, `dos`,
 `clock` and `utility`. `host_clock` is saved by the *Machine* page's *Apply*,
-and `turbo` is only ever what you wrote. If a
+and `turbo` and `timezone` are only ever what you wrote. If a
 setting appears twice, it saves nothing and says so, since it cannot tell
 which line you meant. With no file on the card it makes one.
 

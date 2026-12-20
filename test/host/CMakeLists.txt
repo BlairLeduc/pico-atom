@@ -17,7 +17,9 @@ set(PICO_ATOM_HOST_TESTS
     test_audio
     test_uef
     test_i8271
+    test_ds3231
     test_fattime
+    test_tz
 )
 
 foreach(t ${PICO_ATOM_HOST_TESTS})

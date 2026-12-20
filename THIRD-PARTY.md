@@ -93,6 +93,11 @@ with (§11.1).
 It is taken here under the GPL-3.0-or-later, this project's licence. To
 update it, copy the file again unchanged and record the new commit above.
 
+`src/core/tz.c` and `src/core/calendar.c` are adapted from the same project's
+`src/core/clock.c` at commit `a84294338a69c8aea595705abc683870bee7dfca`, under
+the GPL-3.0-or-later: the reader for POSIX TZ strings, and the calendar, which
+is Howard Hinnant's published `days_from_civil` and `civil_from_days`.
+
 ## Klaus Dormann's 6502 functional tests
 
 Not in the tree. `tools/fetch-test-suites.sh` downloads the assembled binary

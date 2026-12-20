@@ -89,6 +89,12 @@ buffer. For inputs, use the internal pull-up and active-low wiring (§2.2's
 E9 erratum). Verified on a Plus 2 W on 2026-09-28: an LED driven push-pull
 from a free pin, and GP2 grounded reading low against its pull-up.
 
+A DS3231 real-time clock, which the carrier lacks (§1.2), can be fitted on
+`i2c0` at GP4 (SDA) and GP5 (SCL), 100 kHz, address `0x68`. The PicoCalc shell
+keeps UTC in one there. Its status register (`0x0F`) has bit 7, OSF, set when
+the oscillator stopped and the time is lost. A firmware that also uses GP4 and
+GP5 for something else must not drive them while the chip is fitted.
+
 ### 1.2 Four things the hardware does not give you
 
 Design around these from the start; each one has cost a project time.
@@ -103,7 +109,7 @@ Design around these from the start; each one has cost a project time.
   synthesize or decode in software.
 - **No battery-backed real-time clock.** The RP2350's AON timer (RP2040's RTC)
   loses time at power-off. Wall-clock time comes from the network on a W board,
-  or from the user.
+  from the user, or from a DS3231 added on GP4 and GP5 (§1.1).
 
 ---
 

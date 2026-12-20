@@ -74,6 +74,22 @@ int main(void) {
               "clock %u, utility %s, perf", s.machine.clock_mhz, s.utility);
         CHECK(s.host_mhz == 300u, "host_clock %u", s.host_mhz);
     }
+    /* ---- the time zone, a POSIX TZ string (§11.1) ---------------------- */
+    CHECK(tz_local(&d.timezone, 1000000000) == 1000000000, "UTC by default");
+    CHECK(parse(&s, "timezone = GMT0BST,M3.5.0/1,M10.5.0   # London\n", &line) == SET_OK &&
+          tz_local(&s.timezone, 1783000000) == 1783000000 + 3600, "London in July");
+    CHECK(parse(&s, "timezone = Europe/London\n", &line) == SET_BAD_VALUE && line == 1 &&
+          memcmp(&s, &d, sizeof s) == 0, "a name is refused, and changes nothing");
+    {
+        /* The menu does not set it, so a save leaves its line alone. */
+        const char *text = "timezone = EST5EDT  # home\nvolume = 8\n", *out;
+        size_t n;
+        CHECK(parse(&s, text, &line) == SET_OK, "parsed");
+        s.volume = 3u;
+        static const char want[] = "timezone = EST5EDT  # home\nvolume = 3\n";
+        CHECK(settings_rewrite(text, strlen(text), &s, &out, &n) == SET_OK &&
+              n == sizeof want - 1u && memcmp(out, want, n) == 0, "a save keeps it");
+    }
     CHECK(parse(&s, "clock = 4\n", &line) == SET_OK && atom_clock_mhz(&s.machine) == 4u,
           "4 MHz, whatever the host clock (§12.1)");
     CHECK(parse(&s, "host_clock = 150\n", &line) == SET_OK && s.host_mhz == 150u, "150 MHz");

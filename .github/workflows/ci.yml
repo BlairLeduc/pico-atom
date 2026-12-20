@@ -35,7 +35,10 @@ jobs:
     name: pico2 UF2
     runs-on: ubuntu-latest
     steps:
+      # The tags too: the image's version is git describe's (design.md §14).
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install the Arm toolchain
         uses: carlosperate/arm-none-eabi-gcc-action@v1
